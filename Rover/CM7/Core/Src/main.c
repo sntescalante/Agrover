@@ -209,6 +209,7 @@ Error_Handler();
   /* USER CODE BEGIN 2 */
 
   ServoMotors_PWM_Init(&htim1);
+  ServoMotors_PWM_Init(&htim8);
   DCmotorsInit();
 
   /* USER CODE END 2 */
@@ -1080,7 +1081,9 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 }
 
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
-    if (huart->Instance == USART1) HAL_UART_Receive_IT(huart, &rxByte, 1);
+    if (huart->Instance == USART1) {
+    	HAL_UART_Receive_IT(huart, &rxByte, 1);
+    }
 }
 
 

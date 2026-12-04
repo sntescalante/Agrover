@@ -11,7 +11,7 @@ uint8_t webCommand;
 #define VL53_TIMEOUT_MEDICION_MS  100
 #define VL53_TIMEOUT_CALIB_MS     500
 #define VL53_REINTENTO_MS         1000
-#define DISTANCIA_MINIMA_MM       150
+#define DISTANCIA_MINIMA_MM       200
 
 uint16_t distance_mm = 0;
 volatile bool vl53Failed = true;
@@ -34,7 +34,7 @@ extern volatile bool acceptableDistance;
 //Flag para iniciar medición de suelo
 bool volatile startSoilMeasuting = false;
 
-//Timers PWM Motores
+//Timers PWM Servomotores
 extern TIM_HandleTypeDef htim1;
 
 //Angulos servos
@@ -44,7 +44,7 @@ extern SteeringAngles steering_angles;
 
 #define PERIODO_DISTANCIA_MS  100
 
-volatile bool comandoNuevo = false;
+volatile bool newCommand = false;
 extern uint8_t current_direction;
 
 
@@ -56,7 +56,7 @@ void receiveDataTask(void *argument)
     		osSemaphoreAcquire(receiveDataSemHandle, osWaitForever);
 
     		webCommand = rxByte;
-    		comandoNuevo = true;
+    		newCommand = true;
     		osSemaphoreRelease(distanceMeasureSemHandle);
     	}
 }
@@ -71,7 +71,9 @@ static bool VL53_Arrancar(void)
     uint32_t t0 = osKernelGetTickCount();
     do {
         estado = VL53_Calibrar();
-        if (estado != VL53_OCUPADO) break;
+        if (estado != VL53_OCUPADO) {
+        	break;
+        }
         osDelay(1);
     } while ((osKernelGetTickCount() - t0) < VL53_TIMEOUT_CALIB_MS);
 
@@ -82,7 +84,7 @@ static bool VL53_Arrancar(void)
 static bool VL53_Medir(uint16_t *mm)
 {
     if (!VL53_IniciarMedicion()) {
-        return false;            // el sensor perdió su configuración o no responde
+        return false;
     }
 
     uint32_t t0 = osKernelGetTickCount();
@@ -152,12 +154,12 @@ void processWebDataTask(void * argument) {
 		osSemaphoreAcquire(processDataSemHandle, osWaitForever);
 
 				osKernelLock();
-				bool esComando = comandoNuevo;
+				bool isCommand = newCommand;
 				uint8_t cmd = webCommand;
-				comandoNuevo = false;
+				newCommand = false;
 				osKernelUnlock();
 
-				if (!esComando) {
+				if (!isCommand) {
 					if (!acceptableDistance && current_direction == FORWARD) {
 						Stop();
 					}
@@ -196,11 +198,20 @@ void processWebDataTask(void * argument) {
 				//SENSOR DE SUELO
 				startSoilMeasuting = true;
 				break;
+			case 6:
+				Stop();
+				MoveServoUp();
+				break;
+			case 7:
+				Stop();
+				MoveServoDown();
+				break;
 			case 100:
 				//MEDICIÓN DE SUELO O DISTANCIA NO ACEPTABLE
 				Stop();
 				break;
 			default:
+				Stop();
 				break;
 		}
 
@@ -259,7 +270,11 @@ void wateringTask(void * argument) {
 	for(;;) {
 		osSemaphoreAcquire(wateringSemHandle, osWaitForever);
 		HAL_GPIO_WritePin(GPIOD, Bomba_Pin, GPIO_PIN_SET);
+		HAL_GPIO_WritePin(GPIOD, Buzzer_Pin, GPIO_PIN_SET);
+		HAL_GPIO_WritePin(GPIOC, LD1_3W_Pin, GPIO_PIN_SET);
 		osDelay(1000);
 		HAL_GPIO_WritePin(GPIOD, Bomba_Pin, GPIO_PIN_RESET);
+		HAL_GPIO_WritePin(GPIOD, Buzzer_Pin, GPIO_PIN_RESET);
+		HAL_GPIO_WritePin(GPIOC, LD1_3W_Pin, GPIO_PIN_RESET);
 	}
 }

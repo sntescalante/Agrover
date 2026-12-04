@@ -44,5 +44,6 @@ typedef struct {
 extern UV_Resultados_t uv;
 
 UV_Status_t UV_new(void);
+UV_Riesgo_t UV_Clasificar_Riesgo(float uv_index);
 
 #endif

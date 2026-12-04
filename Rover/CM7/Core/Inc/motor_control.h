@@ -3,6 +3,7 @@
 
 #include "main.h"
 #include "cmsis_os2.h"
+#include "servo_controller.h"
 #include <math.h>
 
 #define PULSE_RPM_0 0

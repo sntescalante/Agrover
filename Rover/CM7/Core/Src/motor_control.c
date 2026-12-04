@@ -1,10 +1,12 @@
 #include "motor_control.h"
 
 #define DUTY_INICIAL  40
-#define DUTY_PASO     10
+#define DUTY_PASO 10
 
 extern TIM_HandleTypeDef htim3;
 extern TIM_HandleTypeDef htim4;
+
+extern SteeringAngles steering_angles;
 
 extern uint8_t dc_motors_forward_duty_cycle;
 extern uint8_t dc_motors_backwards_duty_cycle;
@@ -67,6 +69,7 @@ uint8_t MoveForward() {
 
 	//Si ya se estaba moviendo hacia adelante
 	if (current_direction == FORWARD) {
+		//PB1 y PB0
 		__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, pulse);
 		__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_2, pulse);
 		__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, pulse);
@@ -112,6 +115,11 @@ uint8_t MoveForward() {
 		__HAL_TIM_SET_COMPARE(&htim4, TIM_CHANNEL_1, pulse);
 		__HAL_TIM_SET_COMPARE(&htim4, TIM_CHANNEL_2, pulse);
 
+	}
+
+	if (steering_angles.front_left > 115 || steering_angles.front_right < 75) {
+		__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, 0);
+		__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_4, 0);
 	}
 
 	current_direction = FORWARD;
@@ -170,6 +178,11 @@ uint8_t MoveBackwards() {
 		__HAL_TIM_SET_COMPARE(&htim4, TIM_CHANNEL_1, pulse);
 		__HAL_TIM_SET_COMPARE(&htim4, TIM_CHANNEL_2, pulse);
 
+	}
+
+	if (steering_angles.front_left > 115 || steering_angles.front_right < 75) {
+			__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, 0);
+			__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_4, 0);
 	}
 
 	current_direction = BACKWARDS;

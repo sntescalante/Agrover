@@ -3,6 +3,8 @@
 #define TX_UART huart1
 #define TX_BUFFER_LEN 128
 
+#define UV_ALPHA 0.15f
+
 extern I2C_HandleTypeDef hi2c2;
 extern UART_HandleTypeDef TX_UART;
 
@@ -13,6 +15,9 @@ float presion;
 
 float indiceUV;
 UV_Riesgo_t riesgoUV;
+
+float indiceUVarr[1024];
+uint16_t uvMuestrasValidas = 0;
 
 extern volatile bool vl53Failed;
 extern bool soilSensorFailed;
@@ -36,7 +41,7 @@ void readEnvironmentSensorsTask(void *argument)
 
     osMutexRelease(i2c2MutexHandle);
 
-    UV_Status_t uvStatus = UV_new();
+    UV_new();
 
     for (;;)
     {
@@ -44,8 +49,8 @@ void readEnvironmentSensorsTask(void *argument)
 
     	if (bmeOK && BME280_Leer(&bmeData)) {
     		temperatura = bmeData.temperatura / 100.0f;
-    		humedad     = bmeData.humedad     / 100.0f;
-    		presion     = bmeData.presion     / 100.0f;
+    		humedad = bmeData.humedad / 100.0f;
+    		presion = bmeData.presion / 100.0f;
     		bmeFailed = false;
     	} else {
     		bmeFailed = true;
@@ -54,12 +59,22 @@ void readEnvironmentSensorsTask(void *argument)
 
     	osMutexRelease(i2c2MutexHandle);
 
-    	uvStatus = UV_new();
+    	uint16_t valid= 0;
+    	for (int i = 0; i < 1024; i++) {
+    		if (UV_new() == UV_OK) {
+    			indiceUVarr[valid++] = uv.index;
+    		}
+    	}
+
+    	uvMuestrasValidas = valid;
+    	uvFailed = (valid== 0);
+
+    	/*uvStatus = UV_new();
     	uvFailed = (uvStatus != UV_OK);
     	if (!uvFailed) {
     		indiceUV = uv.index;
     		riesgoUV = uv.riesgo;
-    	}
+    	}*/
 
         osSemaphoreRelease(guvaProcessSemHandle);
 
@@ -71,7 +86,16 @@ void processGUVAsensorTask(void *argument) {
 	for(;;) {
 		osSemaphoreAcquire(guvaProcessSemHandle, osWaitForever);
 
-		//Lo que diga el profe Oscar :)
+		if (!uvFailed) {
+			float y = indiceUVarr[0];
+			for (uint16_t i = 1; i < uvMuestrasValidas; i++) {
+				y += UV_ALPHA * (indiceUVarr[i] - y);
+				indiceUVarr[i] = y;
+			}
+
+			indiceUV = y;
+			riesgoUV = UV_Clasificar_Riesgo(indiceUV);
+		}
 
 		osSemaphoreRelease(transmitDataSemHandle);
 	}

@@ -4,7 +4,7 @@ extern ADC_HandleTypeDef UV_HADC;
 
 UV_Resultados_t uv = {0};
 
-static UV_Riesgo_t UV_Clasificar_Riesgo(float uv_index){
+UV_Riesgo_t UV_Clasificar_Riesgo(float uv_index){
 	if (uv_index < 0) {
 		uv_index = 0;
 	}
@@ -18,7 +18,7 @@ static UV_Riesgo_t UV_Clasificar_Riesgo(float uv_index){
 	return UV_RIESGO_EXTREMO;
 }
 
-static UV_Status_t UV_Init(void){
+UV_Status_t UV_Init(void){
 	if (HAL_ADCEx_Calibration_Start(&UV_HADC, ADC_CALIB_OFFSET_LINEARITY, ADC_SINGLE_ENDED) != HAL_OK){
 		return UV_ERROR_CALIB;
 	}
